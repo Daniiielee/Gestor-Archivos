@@ -5,6 +5,8 @@ import crypto from 'crypto';
 import { auth } from './firebase';
 import { filesRouter } from './routes/files';
 import { adminRouter } from './routes/admin';
+import { nodesRouter, copyHandler } from './routes/nodes';
+import { requireAuth } from './middleware/auth';
 
 const app = express();
 
@@ -52,6 +54,8 @@ app.post('/api/set-admin', async (req, res) => {
 
 app.use('/api/files', filesRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/nodes', nodesRouter);
+app.post('/api/copy', requireAuth, copyHandler);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {

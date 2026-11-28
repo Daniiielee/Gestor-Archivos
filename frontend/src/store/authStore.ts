@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '../config/firebase';
+import { useClipboardStore } from './clipboardStore';
 
 type Role = 'admin' | 'standard';
 
@@ -18,7 +19,10 @@ export const useAuthStore = create<AuthState>(() => ({
   role: null,
   emailVerified: false,
   loading: true,
-  logout: () => signOut(auth),
+  logout: () => {
+    useClipboardStore.getState().clear();
+    return signOut(auth);
+  },
   refreshUser: async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -34,6 +38,7 @@ export const useAuthStore = create<AuthState>(() => ({
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
+    useClipboardStore.getState().clear();
     useAuthStore.setState({ user: null, role: null, emailVerified: false, loading: false });
     return;
   }
