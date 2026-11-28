@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { auth } from './firebase';
+import { filesRouter } from './routes/files';
 
 const app = express();
 
@@ -34,6 +35,8 @@ app.post('/api/set-admin', async (req, res) => {
     res.status(500).json({ error: 'No se pudo asignar el rol' });
   }
 });
+
+app.use('/api/files', filesRouter);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
