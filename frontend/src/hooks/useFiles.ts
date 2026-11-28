@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot, query, where, type QueryConstraint } from 'firebase/firestore';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { useAuthStore } from '../store/authStore';
 import type { FileNode } from '../types/node';
 
 interface Result {
@@ -10,23 +9,20 @@ interface Result {
   error: string;
 }
 
-export function useFiles(currentFolderId: string | null) {
-  const user = useAuthStore((s) => s.user);
-  const role = useAuthStore((s) => s.role);
+export function useFiles(folderId: string | null, ownerId: string) {
   const [result, setResult] = useState<Result | null>(null);
-  const key = currentFolderId ?? 'root';
+  const key = `${ownerId}:${folderId ?? 'root'}`;
 
   useEffect(() => {
-    if (!user) return;
-
-    const constraints: QueryConstraint[] = [
-      where('parentId', '==', currentFolderId),
-      where('isDeleted', '==', false),
-    ];
-    if (role !== 'admin') constraints.push(where('ownerId', '==', user.uid));
+    if (!ownerId) return;
 
     const unsubscribe = onSnapshot(
-      query(collection(db, 'nodes'), ...constraints),
+      query(
+        collection(db, 'nodes'),
+        where('ownerId', '==', ownerId),
+        where('parentId', '==', folderId),
+        where('isDeleted', '==', false),
+      ),
       (snap) => {
         const files = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }) as FileNode)
@@ -35,14 +31,11 @@ export function useFiles(currentFolderId: string | null) {
           );
         setResult({ key, files, error: '' });
       },
-      (err) => {
-        console.error(err);
-        setResult({ key, files: [], error: 'No se pudo cargar el contenido de la carpeta.' });
-      },
+      () => setResult({ key, files: [], error: 'No se pudo cargar el contenido de la carpeta.' }),
     );
 
     return unsubscribe;
-  }, [user, role, currentFolderId, key]);
+  }, [ownerId, folderId, key]);
 
   const isCurrent = result?.key === key;
   return {

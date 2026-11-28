@@ -1,20 +1,19 @@
 import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import type { FileNode, NodeType } from '../types/node';
+import type { FileNode } from '../types/node';
 
 const nodesRef = collection(db, 'nodes');
 
-interface CreateParams {
+interface CreateFolderParams {
   name: string;
-  type: NodeType;
-  parent: FileNode | null; // carpeta actual (null = raíz)
+  parent: FileNode | null;
   ownerId: string;
 }
 
-export function createNode({ name, type, parent, ownerId }: CreateParams) {
+export function createFolder({ name, parent, ownerId }: CreateFolderParams) {
   return addDoc(nodesRef, {
     name: name.trim(),
-    type,
+    type: 'folder',
     parentId: parent ? parent.id : null,
     ancestors: parent ? [...parent.ancestors, parent.id] : [],
     ownerId,

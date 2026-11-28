@@ -8,4 +8,6 @@ export interface FileNode {
   ancestors: string[]; // IDs desde la raíz hasta el padre
   ownerId: string;
   isDeleted: boolean;
+  size?: number; // Tamaño del archivo en bytes
+  mimeType?: string; // Tipo MIME del archivo
 }

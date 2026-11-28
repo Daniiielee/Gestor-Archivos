@@ -15,8 +15,9 @@ export default function Login() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       navigate('/dashboard');
-    } catch {
-      setError('Correo o contraseña incorrectos');
+    } catch (err) {
+      const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
+      setError(code === 'auth/user-disabled' ? 'Tu cuenta está bloqueada' : 'Correo o contraseña incorrectos');
     }
   };
 

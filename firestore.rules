@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function active() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && !exists(/databases/$(database)/documents/blocked/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return active() && request.auth.token.admin == true;
+    }
+
+    match /blocked/{uid} {
+      allow read, write: if false;
+    }
+
+    match /nodes/{nodeId} {
+      allow read: if active()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if active()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.type == 'folder'
+        && !request.resource.data.keys().hasAny(['storagePath']);
+
+      allow update: if active() && (
+        (
+          resource.data.ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'isDeleted', 'parentId', 'ancestors'])
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.type == resource.data.type
+          && (
+            !resource.data.keys().hasAny(['storagePath'])
+            || request.resource.data.storagePath == resource.data.storagePath
+          )
+        )
+        || (
+          isAdmin()
+          && resource.data.ownerId != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isDeleted'])
+          && request.resource.data.isDeleted == true
+        )
+      );
+
+      allow delete: if false;
+    }
+  }
+}
