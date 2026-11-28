@@ -1,8 +1,10 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import crypto from 'crypto';
 import { auth } from './firebase';
 import { filesRouter } from './routes/files';
+import { adminRouter } from './routes/admin';
 
 const app = express();
 
@@ -13,30 +15,43 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-// Asigna el rol de administrador mediante Custom Claims
 app.post('/api/set-admin', async (req, res) => {
-  const secret = req.header('x-admin-secret');
-  const { uid } = req.body ?? {};
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_SET_ADMIN !== 'true') {
+    res.status(404).json({ error: 'No encontrado' });
+    return;
+  }
 
-  if (!secret || secret !== process.env.ADMIN_SECRET) {
+  const secret = req.header('x-admin-secret');
+  const expected = process.env.ADMIN_SECRET;
+  if (!secret || !expected) {
     res.status(403).json({ error: 'No autorizado' });
     return;
   }
-  if (!uid || typeof uid !== 'string') {
+
+  const supplied = Buffer.from(secret, 'utf8');
+  const required = Buffer.from(expected, 'utf8');
+  const authorized = supplied.length === required.length && crypto.timingSafeEqual(supplied, required);
+  if (!authorized) {
+    res.status(403).json({ error: 'No autorizado' });
+    return;
+  }
+
+  const { uid } = req.body ?? {};
+  if (typeof uid !== 'string' || uid.trim().length === 0) {
     res.status(400).json({ error: 'Falta el uid' });
     return;
   }
 
   try {
-    await auth.setCustomUserClaims(uid, { admin: true });
-    res.json({ ok: true, message: `Usuario ${uid} ahora es administrador` });
-  } catch (error) {
-    console.error(error);
+    await auth.setCustomUserClaims(uid.trim(), { admin: true });
+    res.json({ ok: true, message: `Usuario ${uid.trim()} ahora es administrador` });
+  } catch {
     res.status(500).json({ error: 'No se pudo asignar el rol' });
   }
 });
 
 app.use('/api/files', filesRouter);
+app.use('/api/admin', adminRouter);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
