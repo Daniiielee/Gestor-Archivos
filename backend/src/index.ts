@@ -57,6 +57,11 @@ app.use('/api/admin', adminRouter);
 app.use('/api/nodes', nodesRouter);
 app.post('/api/copy', requireAuth, copyHandler);
 
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('[error]', err instanceof Error ? err.message : err);
+  res.status(500).json({ error: 'Error interno' });
+});
+
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`Servidor escuchando en http://localhost:${PORT}`);

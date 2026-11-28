@@ -33,6 +33,7 @@ function sanitizeName(name: unknown): string {
 filesRouter.post('/upload', (req: Request, res: Response, next: NextFunction) => {
   upload.single('file')(req, res, (error) => {
     if (error instanceof MulterError) {
+      console.error('[files]', error.message);
       if (error.code === 'LIMIT_FILE_SIZE') {
         res.status(413).json({ error: 'Archivo demasiado grande' });
         return;
@@ -41,6 +42,7 @@ filesRouter.post('/upload', (req: Request, res: Response, next: NextFunction) =>
       return;
     }
     if (error) {
+      console.error('[files]', error instanceof Error ? error.message : error);
       next(error);
       return;
     }
@@ -111,14 +113,17 @@ async function handleUpload(req: AuthRequest, res: Response) {
         });
       } catch (error) {
         if (uploaded) await storage.remove([storagePath]);
+        console.error('[files]', error instanceof Error ? error.message : error);
         throw error;
       }
 
       res.status(201).json({ id });
-    } catch {
+    } catch (err) {
+      console.error('[files]', err instanceof Error ? err.message : err);
       internalError(res);
     }
-  } catch {
+  } catch (err) {
+    console.error('[files]', err instanceof Error ? err.message : err);
     internalError(res);
   }
 }
@@ -150,7 +155,8 @@ filesRouter.get('/:id/download', async (req: Request, res: Response) => {
       return;
     }
     res.json({ url: signed.signedUrl });
-  } catch {
+  } catch (err) {
+    console.error('[files]', err instanceof Error ? err.message : err);
     internalError(res);
   }
 });
@@ -250,7 +256,8 @@ filesRouter.get('/:id/zip', async (req: Request, res: Response) => {
     }
 
     void archive.finalize();
-  } catch {
+  } catch (err) {
+    console.error('[files]', err instanceof Error ? err.message : err);
     if (!res.headersSent) internalError(res);
     else res.destroy();
   }

@@ -89,6 +89,9 @@ nodesRouter.post('/move', async (req: Request, res: Response) => {
 
       const tree = await getTree(root.id, authReq.uid);
       if (!tree) return bad(res, 400, 'Nodo inválido');
+      if (destination.id && tree.has(destination.id)) {
+        return bad(res, 400, 'No puedes mover una carpeta dentro de sí misma');
+      }
       const rootPosition = destinationOf(root, destination);
       updates.set(root.id, rootPosition);
 
@@ -181,6 +184,9 @@ async function copyTree(req: Request, res: Response) {
 
         const tree = await getTree(root.id, authReq.uid);
         if (!tree) return bad(res, 400, 'Nodo inválido');
+        if (destination.id && tree.has(destination.id)) {
+          return bad(res, 400, 'No puedes copiar una carpeta dentro de sí misma');
+        }
 
         const oldToNew = new Map<string, string>();
         const newAncestors = new Map<string, string[]>();
